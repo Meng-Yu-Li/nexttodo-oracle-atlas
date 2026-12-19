@@ -1,0 +1,66 @@
+{
+  "name": {
+    "zh": "天机星盘",
+    "en": "Oracle Atlas"
+  },
+  "description": {
+    "zh": "把待办排成活星图：算因果链、关键路径与三千种未来，推演今日天机",
+    "en": "Turn to-dos into a living star map: dependency chains, critical paths and 3,000 simulated futures"
+  },
+  "author": {
+    "name": "Meng-Yu-Li"
+  },
+  "version": "1.1.0",
+  "api": "1.3",
+  "categories": ["view", "stats", "tool"],
+  "icon": "icon.svg",
+  "screenshots": [
+    "screenshots/phone-atlas.png",
+    "screenshots/phone-future.png",
+    "screenshots/phone-chain.png",
+    "screenshots/desktop-atlas.png",
+    "screenshots/desktop-oracle.png"
+  ],
+  "screens": ["phone", "computer"],
+  "permissions": ["read"],
+  "pages": [
+    {
+      "id": "atlas",
+      "title": {
+        "zh": "天机",
+        "en": "Oracle"
+      },
+      "icon": "icon.svg",
+      "file": "index.html"
+    }
+  ],
+  "background": "background.html",
+  "badges": {
+    "filter": true,
+    "sort": {
+      "zh": "按天机",
+      "en": "By Oracle"
+    }
+  },
+  "agent": {
+    "about": {
+      "zh": "天机星盘把待办依赖、截止日期和完成节律推演成星图：可查询今日天机批语、奇点事项、关键路径、未来 7 天蒙特卡洛推演与行动建议。",
+      "en": "Oracle Atlas turns task dependencies, due dates and completion rhythm into a star map: today's omen, the singularity task, critical path, a 7-day Monte Carlo forecast and advice."
+    },
+    "actions": [
+      {
+        "id": "reading",
+        "description": {
+          "zh": "读取今日天机：批语、星象、天命值、奇点事项、关键路径、未来 7 天推演与宜忌建议",
+          "en": "Read today's oracle: omen, weather, destiny score, singularity task, critical path, 7-day forecast and advice"
+        },
+        "params": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "changes": false
+      }
+    ]
+  }
+}
