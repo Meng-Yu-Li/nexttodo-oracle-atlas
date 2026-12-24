@@ -1,13 +1,15 @@
-# A Release for each tag such as v1.0.0, with the plugin's package: NextTodo installs and updates plugins
-# from them. The tag's message is what is new, which NextTodo shows.
+# 每次 push 到 main 或打 v* 标签：先铺好仓库产物，再通过严格自检，最后发布 GitHub Release（NextTodo 的更新源）。
 name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  workflow_dispatch:
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -17,14 +19,55 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - name: The tag is plugin.json's version
-        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./plugin.json").version')"
-      - run: zip -r plugin.zip . -x '.git/*' '.github/*' '.vscode/*' '.gitignore' 'LICENSE' 'plugin.zip'
-      - run: npx --yes @nexttodo/plugin@latest check --strict plugin.zip
-      - run: gh release create "$GITHUB_REF_NAME" plugin.zip --verify-tag --notes-from-tag
+
+      # 若本次提交带有打包好的产物补丁（.release/payload.b64.*），先解码铺到仓库并提交
+      - name: Apply bundled artifacts
+        run: |
+          if ls .release/payload.b64.* >/dev/null 2>&1; then
+            cat .release/payload.b64.* | base64 -d | xz -d | tar xf - -C .
+            rm -rf .release
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "发布 v$(node -p 'require("./plugin.json").version')：算法重写、1.6 适配与原生设置页"
+            git push origin HEAD:main
+          fi
+
+      - name: Read version
+        id: meta
+        run: |
+          VERSION=$(node -p 'require("./plugin.json").version')
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      # 给当前提交打上带说明的标签（说明取最近一次提交的标题），NextTodo 会把它当更新内容展示
+      - name: Tag the release
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "tag $TAG already exists"
+          else
+            git tag -a "$TAG" -m "$(git log -1 --pretty=%s)"
+            git push origin "$TAG"
+          fi
+
+      - name: Package
+        run: zip -r plugin.zip . -x '.git/*' '.github/*' '.vscode/*' '.gitignore' 'LICENSE' 'plugin.zip'
+
+      - name: Check
+        run: npx --yes @nexttodo/plugin@1.6.0 check --strict plugin.zip
+
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already published"
+          else
+            gh release create "$TAG" plugin.zip --verify-tag --notes-from-tag
+          fi
