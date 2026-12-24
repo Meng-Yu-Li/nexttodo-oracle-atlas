@@ -10,9 +10,13 @@
   "author": {
     "name": "Meng-Yu-Li"
   },
-  "version": "1.2.0",
-  "api": "1.3",
-  "categories": ["view", "stats", "tool"],
+  "version": "1.3.0",
+  "api": "1.6",
+  "categories": [
+    "view",
+    "stats",
+    "tool"
+  ],
   "icon": "icon.svg",
   "screenshots": [
     "screenshots/phone-atlas.png",
@@ -21,8 +25,13 @@
     "screenshots/desktop-atlas.png",
     "screenshots/desktop-oracle.png"
   ],
-  "screens": ["phone", "computer"],
-  "permissions": ["read"],
+  "screens": [
+    "phone",
+    "computer"
+  ],
+  "permissions": [
+    "read"
+  ],
   "pages": [
     {
       "id": "atlas",
@@ -35,6 +44,7 @@
     }
   ],
   "background": "background.html",
+  "settings": "settings.html",
   "badges": {
     "filter": true,
     "sort": {
