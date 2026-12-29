@@ -1,5 +1,5 @@
-# A Release for each tag such as v1.0.0, with the plugin's package: NextTodo installs and updates plugins
-# from them. The tag's message is what is new, which NextTodo shows.
+# A Release for each tag such as v1.2.0, with the plugin's package: NextTodo installs and updates plugins from
+# them. The tag's message is what is new, which NextTodo shows.
 name: Release
 
 on:
@@ -17,14 +17,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      # Checkout leaves the tag without its message.
       - run: git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
       - name: The tag is plugin.json's version
         run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./plugin.json").version')"
-      - run: zip -MM plugin.zip plugin.json icon.svg index.html background.html screenshots/*.png README.md README.en.md
-      - run: npx --yes @nexttodo/plugin@latest check --strict plugin.zip
-      - run: gh release create "$GITHUB_REF_NAME" plugin.zip --verify-tag --notes-from-tag
+      - run: npm run build
+      # 严格自检：文档章节、权限、清单字段都要合规
+      - run: npm run check -- --strict
+      # 发布前必须跑测试，避免把坏版本推给所有人
+      - run: npm test
+      - run: npm run build:compat
+      - run: gh release create "$GITHUB_REF_NAME" dist/plugin.zip --verify-tag --notes-from-tag
         env:
           GH_TOKEN: ${{ github.token }}

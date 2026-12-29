@@ -1,35 +1,38 @@
-# 天机星盘 · 开发维护说明
+# 天机星盘开发说明
 
-这个文件给维护者看，不打进插件包。用户安装与设置见 [README.md](README.md)。
+## 版本与构建
 
-## 基本情况
-
-- 类型：功能插件
-- 当前版本：1.2.0
-- 接口版本：api 1.3
-- GitHub 仓库：https://github.com/Meng-Yu-Li/nexttodo-oracle-atlas
-- 最新发布包：`..\_发布包\天机星盘-1.2.0.zip`
-- 插件简介：把待办排成活星图，计算因果链、关键路径与未来推演。
-
-## 目录说明
-
-- `plugin.json`：插件清单与扩展点。
-- `index.html`、`background.html`：主页面与后台页面。
-- `icon.svg`、`screenshots/`：图标与市场截图。
-- `README.md` / `README.en.md`：中英文用户说明。
-
-## 构建与发布
-
-仓库没有 `package.json`，使用官方 CLI：
+1.4.0 基于本地 1.3.0 完整开发工程，使用 @nexttodo/plugin 1.10.0 和 TypeScript。建议使用 Node.js 22.15 或更高版本。Windows PowerShell 如果禁用 npm.ps1，请使用 npm.cmd。
 
 ```sh
-npx @nexttodo/plugin@1.7.0 build
-npx @nexttodo/plugin@1.7.0 check dist/plugin.zip --strict
+npm ci
+npm run build
+npm run check -- --strict
+npm run build:compat
+npm run test:all
+npm run test:browser -- --compat
 ```
 
-更新 `plugin.json` 的 `version` 后提交，打 `vX.Y.Z` 标签推送，由 GitHub Actions 构建 Release。
+- `dist/plugin.zip` 面向 API 1.10，含「今日天机」快捷入口、卡片直达和助手关键词。
+- `dist/plugin-compat.zip` 面向 API 1.7 及以上版本。构建脚本在 dist/compat 内生成兼容清单，移除快捷入口与助手关键词。两个包的英文名和存储键相同，安装时会互相替换。
+- 主构建会清空 dist。先构建主包再构建兼容包。严格检查针对各自的产物运行。
+- 1.4.0 在本地定版，标签为 `v1.4.0`。标准版放在 `../_发布包/天机星盘-1.4.0.zip`，兼容版放在 `../_归档/天机星盘/测试包/天机星盘-1.4.0-兼容版.zip`，源码快照放在 `../_归档/天机星盘/天机星盘-1.4.0-源码.zip`。推送标签会触发 GitHub Actions 检查两包并发布标准版，需另行确认。
 
-## 注意事项
+## 代码与数据
 
-- 同步逻辑是重点，改动后台与存储后要检查多设备对账、写入频率和生命周期。
-- 主题背景与内容区不要互相遮挡，窄屏和宽屏都要验证。
+- `src/core/` 负责归档过滤、依赖图、角色评分、判词和七天推演。按本地日期处理截止，按开始日期和时刻判断当下是否可做。推演的最小时间单位是天。最近 28 天按星期几估算容量，少于三条有效记录时默认每天两项。被暂停前置挡住的事项不进入可执行队列，到期样本仍计入准时率分母。
+- `src/main.ts` 和 `src/atlas.ts` 负责星图和焦点。画布同时显示最多 14 个节点，选择榜外事项时优先展示相邻节点。全部星体按 12 项分页，查找只影响当前页面。
+- `src/settings.ts` 使用宿主开关和分段选择。`src/config.ts` 兼容旧的 `oa.config`，字段为 sync、sidebar、cards、motion 和可选的 syncLang。首次安装默认关闭星标同步。保存时带上同步语言。
+- `src/background.ts` 注册只读 reading、changed 和 card.refresh。`src/sync.ts` 与 `src/surfaces.ts` 对比实际星标、日历、左栏和卡片后批量更新。页面 data 事件只重读数据与设置。后台每分钟检查一次。写入遇限流时退避。两个卡片名称沿用 oracle 和 future。
+- `src/today.ts` 是 API 1.10 的只读快捷入口。展示今日批语，列出至多三项可开工的建议。回到前台时重读数据，显示期间每分钟检查是否跨天或到了下一个开始时刻。
+- `src/main.ts` 的 paintAll 在日历返回、推演区生成后处理卡片定位。定位完成后调用 `nt.ui.go("page", { id: "atlas" })` 清除当前入口，让同一张卡片下次点击时也能触发 context。若宿主拒绝清除，仍保留本次定位，普通重绘不重复滚动。设置页在保存期间收到的变化会在保存后合并重读。多台离线设备同时改写同一个 oa.config 键时，最终值仍取决于宿主的同步顺序。
+
+## 验证
+
+`npm test` 跑算法及同步测试。`npm run test:browser` 加载主包并模拟宿主，使用系统 Edge 或 Chrome，可通过 CHROME 指定路径。覆盖 70 项搜索分页、空盘、设置写入失败、筛选保护、快捷入口、320 至 1024 像素页面宽度和桌面首屏。`npm run test:browser -- --compat` 加载兼容包的实际构建产物，检查「今日天机」回到星盘并运行共用回归。两种构建的卡片定位测试都模拟能传递 data-item 的宿主。API 1.7 和 1.8 宿主点卡片只打开插件首页。
+
+浏览器还覆盖卡片首次进入时延迟返回日历、滚回顶部后连续点击同一卡片、主题与数据重绘不重复滚动、宿主拒绝清除入口、144×40 至 320×96 卡片布局、逐条打开对应事项，以及跨午夜回到前台、后台 card.refresh 和设置保存期间收到远端更新。
+
+Windows 桌面端用真实「插件卡片」小组件验收。已安装的标准版能显示「七天清盘」和预计剩余项数，首次点击可进入「三千种未来」。滚回页首后再次点击，原版本只唤起窗口。用本机开发预览验证修复后，首次进入、滚回顶部再点、窗口最小化后再点，标题和完整分布图都在可视区内。临时小组件已移除。
+
+Android NextTodo 1.8.1491 已验证标准包的 API 1.10 快捷入口。长按应用图标打开「今日天机」，核对唯一的可开工建议并打开原事项，再回到星盘核对首页、星标与日历。助手通过 nexttodo plugin-run 查询 reading。此前的兼容包已在同一台手机验证状态筛选、焦点定位、刷新和原生设置页。手机保留本次重复点击修复前的标准包。Android 桌面小组件、多设备同时改设置和自然跨午夜恢复未做实机验证。

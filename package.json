@@ -1,0 +1,22 @@
+{
+  "name": "nexttodo-oracle-atlas",
+  "version": "1.4.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "nexttodo-plugin dev",
+    "build": "tsc && nexttodo-plugin build",
+    "check": "nexttodo-plugin check",
+    "test": "node --no-warnings --experimental-transform-types --import ./tests/ts-loader.mjs tests/core.mjs && node --no-warnings --experimental-transform-types --import ./tests/ts-loader.mjs tests/sync.mjs",
+    "test:browser": "node tests/browser.cjs",
+    "test:all": "npm test && npm run test:browser",
+    "build:compat": "node scripts/build-compat.mjs"
+  },
+  "devDependencies": {
+    "@nexttodo/plugin": "1.10.0",
+    "playwright-core": "1.66.1",
+    "prettier": "^3.6.2",
+    "typescript": "6.0.3",
+    "vite": "8.3.5"
+  }
+}
